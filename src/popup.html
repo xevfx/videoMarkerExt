@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YouTube Markers</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="popup">
+    <header class="header">
+      <h1>YouTube Markers</h1>
+      <button id="deleteAllButton" class="danger-button" type="button">Delete all markers</button>
+    </header>
+    <p class="hint">Hold Shift and click Delete all markers.</p>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <section>
+      <h2>Saved videos</h2>
+      <ul id="videoList" class="video-list"></ul>
+    </section>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

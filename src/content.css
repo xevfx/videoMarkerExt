@@ -1,0 +1,75 @@
+.yt-marker-dots-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 32;
+}
+
+.yt-marker-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  margin-top: -5px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.8);
+  background: #ffcc00;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+  pointer-events: auto;
+  cursor: pointer;
+  opacity: 0.95;
+  transform: scale(0.9);
+  transition: transform 120ms ease, opacity 120ms ease;
+  padding: 0;
+}
+
+.yt-marker-dot:hover,
+.yt-marker-dot:focus-visible {
+  transform: scale(1.15);
+  opacity: 1;
+  outline: none;
+}
+
+.yt-marker-dot.continue-later {
+  background: #39d353;
+}
+
+.yt-marker-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+}
+
+.yt-marker-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  opacity: 0.9;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.yt-marker-control.yt-marker-saved {
+  color: #39d353;
+}
+
+.ytp-chrome-controls .yt-marker-control:hover,
+.ytp-chrome-controls .yt-marker-control:focus-visible {
+  background: transparent;
+  opacity: 1;
+}
+
+.yt-marker-control svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.15;
+  pointer-events: none;
+}
