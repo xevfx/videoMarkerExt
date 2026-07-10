@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "YouTube Video Markers",
   "description": "Save named markers on YouTube videos and jump back to them later.",
-  "version": "1.0.0",
+  "version": "1.5.0",
   "permissions": [
     "storage"
   ],
