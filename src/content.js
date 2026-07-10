@@ -13,6 +13,9 @@
     markers: [],
     lastUrl: location.href,
     ready: false,
+    initToken: 0,
+    renderTimer: null,
+    boundVideo: null,
     invalidContextNotified: false
   };
 
@@ -76,6 +79,22 @@
       return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
     return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  function getCurrentVideoTitle() {
+    const titleEl = document.querySelector("ytd-watch-metadata h1 yt-formatted-string");
+    const titleFromPage = titleEl && titleEl.textContent ? titleEl.textContent.trim() : "";
+    if (titleFromPage) {
+      return titleFromPage;
+    }
+
+    const metaTitle = document.querySelector('meta[property="og:title"]');
+    const titleFromMeta = metaTitle && metaTitle.content ? metaTitle.content.trim() : "";
+    if (titleFromMeta) {
+      return titleFromMeta;
+    }
+
+    return document.title.replace(/\s*-\s*YouTube\s*$/i, "").trim();
   }
 
   function normalizeStore(value) {
@@ -262,29 +281,49 @@
     await writeExtensionStoreByKey(STORAGE_KEY, data);
   }
 
-  async function loadMarkers(videoId) {
-    const store = await readStore();
-    const raw = Array.isArray(store[videoId]) ? store[videoId] : [];
-    state.markers = raw
+  function normalizeMarkers(rawMarkers) {
+    if (!Array.isArray(rawMarkers)) {
+      return [];
+    }
+
+    return rawMarkers
       .filter((item) => Number.isFinite(item.seconds) && typeof item.label === "string")
       .map((item) => ({
         id: item.id || crypto.randomUUID(),
         seconds: Math.max(0, Math.floor(item.seconds)),
         label: item.label.trim() || "Marker",
+        videoTitle: typeof item.videoTitle === "string" ? item.videoTitle.trim() : "",
         createdAt: Number.isFinite(item.createdAt) ? item.createdAt : Date.now()
       }))
       .sort((a, b) => a.seconds - b.seconds);
   }
 
+  async function loadMarkers(videoId) {
+    const store = await readStore();
+    const raw = Array.isArray(store[videoId]) ? store[videoId] : [];
+    const videoTitle = getCurrentVideoTitle();
+    return normalizeMarkers(raw).map((marker) => ({
+      ...marker,
+      videoTitle: marker.videoTitle || videoTitle
+    }));
+  }
+
   async function saveMarkers(videoId) {
     const store = await readStore();
-    store[videoId] = state.markers;
+    const videoTitle = getCurrentVideoTitle();
+    store[videoId] = state.markers.map((marker) => ({
+      ...marker,
+      videoTitle: marker.videoTitle || videoTitle
+    }));
     await writeStore(store);
   }
 
   function ensureDotsLayer() {
     if (!state.progressContainer) {
       return;
+    }
+    if (window.getComputedStyle(state.progressContainer).position === "static") {
+      state.progressContainer.style.position = "relative";
     }
     let layer = state.progressContainer.querySelector(".yt-marker-dots-layer");
     if (!layer) {
@@ -302,7 +341,7 @@
   }
 
   function renderDots() {
-    if (!state.video || !state.dotsLayer) {
+    if (!state.video || !state.dotsLayer || !state.dotsLayer.isConnected) {
       return;
     }
     const duration = Number(state.video.duration);
@@ -342,6 +381,32 @@
     }
   }
 
+  function scheduleRenderDots() {
+    if (state.renderTimer) {
+      window.clearTimeout(state.renderTimer);
+    }
+    state.renderTimer = window.setTimeout(() => {
+      state.renderTimer = null;
+      ensureDotsLayer();
+      renderDots();
+    }, 50);
+  }
+
+  function bindVideoEvents(video) {
+    if (state.boundVideo === video) {
+      return;
+    }
+    if (state.boundVideo) {
+      state.boundVideo.removeEventListener("loadedmetadata", scheduleRenderDots);
+      state.boundVideo.removeEventListener("durationchange", scheduleRenderDots);
+    }
+    state.boundVideo = video;
+    if (video) {
+      video.addEventListener("loadedmetadata", scheduleRenderDots);
+      video.addEventListener("durationchange", scheduleRenderDots);
+    }
+  }
+
   async function upsertMarker(label, isContinueLater) {
     if (!state.videoId || !state.video) {
       return;
@@ -349,6 +414,7 @@
 
     const seconds = Math.floor(state.video.currentTime || 0);
     const safeLabel = label && label.trim() ? label.trim() : "Continue later";
+    const videoTitle = getCurrentVideoTitle();
 
     let savedMarker;
 
@@ -358,6 +424,7 @@
         id: CONTINUE_LATER_ID,
         seconds,
         label: "Continue later",
+        videoTitle,
         createdAt: Date.now()
       };
       if (existingIndex >= 0) {
@@ -371,6 +438,7 @@
         id: crypto.randomUUID(),
         seconds,
         label: safeLabel,
+        videoTitle,
         createdAt: Date.now()
       };
       state.markers.push(savedMarker);
@@ -496,6 +564,7 @@
   }
 
   async function initializeForCurrentVideo() {
+    const token = ++state.initToken;
     const videoId = getVideoIdFromUrl(location.href);
     if (!videoId) {
       teardown();
@@ -517,12 +586,17 @@
     state.player = player;
     state.video = video;
     state.progressContainer = progressContainer;
+    bindVideoEvents(video);
 
     ensureControls();
     ensureDotsLayer();
 
     if (!sameVideo) {
-      await loadMarkers(videoId);
+      const markers = await loadMarkers(videoId);
+      if (token !== state.initToken || state.videoId !== videoId) {
+        return;
+      }
+      state.markers = markers;
     }
 
     renderDots();
@@ -539,16 +613,29 @@
     state.controlsHost = null;
     state.markers = [];
     state.ready = false;
+    state.initToken += 1;
+    bindVideoEvents(null);
+    if (state.renderTimer) {
+      window.clearTimeout(state.renderTimer);
+      state.renderTimer = null;
+    }
   }
 
   function maybeReinitialize() {
     if (location.href === state.lastUrl && state.ready) {
       const refs = getPlayerRefs();
       if (refs.player && refs.video && refs.progressContainer) {
-        if (!refs.progressContainer.querySelector(".yt-marker-dots-layer")) {
+        const progressChanged = state.progressContainer !== refs.progressContainer;
+        const videoChanged = state.video !== refs.video;
+        if (progressChanged || !refs.progressContainer.querySelector(".yt-marker-dots-layer")) {
           state.progressContainer = refs.progressContainer;
           ensureDotsLayer();
           renderDots();
+        }
+        if (videoChanged) {
+          state.video = refs.video;
+          bindVideoEvents(refs.video);
+          scheduleRenderDots();
         }
         if (!refs.player.querySelector(".yt-marker-controls")) {
           state.player = refs.player;
@@ -565,6 +652,18 @@
   window.addEventListener("popstate", maybeReinitialize, true);
   window.addEventListener("hashchange", maybeReinitialize, true);
   document.addEventListener("DOMContentLoaded", maybeReinitialize, true);
+
+  const storageApi = getChromeApi() || getBrowserApi();
+  if (storageApi && storageApi.storage && storageApi.storage.onChanged) {
+    storageApi.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== "local" || !state.videoId || !changes[STORAGE_KEY]) {
+        return;
+      }
+      const nextStore = normalizeStore(changes[STORAGE_KEY].newValue);
+      state.markers = normalizeMarkers(nextStore[state.videoId]);
+      scheduleRenderDots();
+    });
+  }
 
   const observer = new MutationObserver(() => {
     maybeReinitialize();

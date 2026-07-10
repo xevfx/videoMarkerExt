@@ -5,71 +5,80 @@
   top: 0;
   bottom: 0;
   pointer-events: none;
-  z-index: 32;
+  z-index: 44;
 }
 
 .yt-marker-dot {
   position: absolute;
   top: 50%;
-  width: 10px;
-  height: 10px;
-  margin-left: -5px;
-  margin-top: -5px;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  margin-top: -5.5px;
   border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.8);
-  background: #ffcc00;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+  border: 2px solid rgba(15, 15, 15, 0.9);
+  background: #ffd43b;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.72), 0 2px 8px rgba(0, 0, 0, 0.35);
   pointer-events: auto;
   cursor: pointer;
-  opacity: 0.95;
+  opacity: 0.98;
   transform: scale(0.9);
-  transition: transform 120ms ease, opacity 120ms ease;
+  transition: transform 120ms ease, opacity 120ms ease, box-shadow 120ms ease;
   padding: 0;
 }
 
 .yt-marker-dot:hover,
 .yt-marker-dot:focus-visible {
-  transform: scale(1.15);
+  transform: scale(1.2);
   opacity: 1;
   outline: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 2px 10px rgba(0, 0, 0, 0.5);
 }
 
 .yt-marker-dot.continue-later {
-  background: #39d353;
+  background: #2fda6a;
 }
 
 .yt-marker-controls {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   margin-right: 8px;
+  height: 100%;
+  vertical-align: top;
 }
 
 .yt-marker-control {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 36px;
+  min-width: 36px;
+  height: 100%;
   color: inherit;
   background: transparent;
   border: 0;
   padding: 0;
-  opacity: 0.9;
-  transition: opacity 120ms ease, color 120ms ease;
+  opacity: 0.86;
+  transition: opacity 120ms ease, color 120ms ease, transform 120ms ease;
 }
 
 .yt-marker-control.yt-marker-saved {
-  color: #39d353;
+  color: #2fda6a;
+  opacity: 1;
+  transform: scale(1.06);
 }
 
 .ytp-chrome-controls .yt-marker-control:hover,
 .ytp-chrome-controls .yt-marker-control:focus-visible {
   background: transparent;
   opacity: 1;
+  outline: none;
 }
 
 .yt-marker-control svg {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
   stroke-width: 2.15;
   pointer-events: none;
 }

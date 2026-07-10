@@ -9,16 +9,22 @@
 <body>
   <main class="popup">
     <header class="header">
-      <h1>YouTube Markers</h1>
+      <div class="title-stack">
+        <p class="eyebrow">Local markers</p>
+        <h1>YouTube Markers</h1>
+      </div>
       <button id="deleteAllButton" class="danger-button" type="button">Delete all markers</button>
     </header>
-    <p class="hint">Hold Shift and click Delete all markers.</p>
 
     <p id="status" class="status" role="status" aria-live="polite"></p>
 
-    <section>
-      <h2>Saved videos</h2>
+    <section class="saved-section" aria-labelledby="savedVideosHeading">
+      <div class="section-header">
+        <h2 id="savedVideosHeading">Saved videos</h2>
+        <p id="videoSummary" class="summary">0 videos</p>
+      </div>
       <ul id="videoList" class="video-list"></ul>
+      <p class="hint">Hold Shift while clicking Delete all markers.</p>
     </section>
   </main>
 
